@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self Fund — Message Center Prototype</title>
+<style>
+  :root{
+    --navy:#0F2444; --teal:#0D7A8E; --teal-lt:#E8F5F3;
+    --green:#1E8E4A; --green-lt:#E6F4EA;
+    --amber:#B8860B; --amber-lt:#FBF0D9;
+    --purple:#6A3FB5; --purple-lt:#EDE7F6;
+    --red:#C0392B; --red-lt:#FBE9E7;
+    --ink:#1f2733; --sub:#5b6573; --line:#e4e8ee; --line2:#eef1f5;
+    --bg:#f6f8fa; --white:#ffffff; --hover:#f3f6f9; --sel:#e9f3f6;
+    --shadow:0 1px 3px rgba(16,36,68,.08),0 1px 2px rgba(16,36,68,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .app{display:grid;grid-template-rows:auto 1fr;height:100vh;overflow:hidden}
+
+  /* ───── Top bar ───── */
+  .topbar{display:flex;align-items:center;gap:16px;padding:0 18px;height:58px;background:var(--navy);color:#fff;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.3px}
+  .brand .logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--teal),#11a0b8);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+  .brand small{font-weight:500;color:#9fc3d0;font-size:11px;letter-spacing:2px;margin-left:2px}
+  .search{flex:1;max-width:680px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:9px;padding:9px 14px;color:#dce8ef;transition:background .15s}
+  .search:focus-within{background:#fff;color:var(--ink)}
+  .search input{flex:1;border:none;background:none;outline:none;font-size:14px;color:inherit}
+  .search input::placeholder{color:#9fc3d0}
+  .search:focus-within input::placeholder{color:#9aa6b2}
+  .search .ic{opacity:.85}
+  .topbar .spacer{flex:1}
+  .iconbtn{position:relative;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:#cfe0e8}
+  .iconbtn:hover{background:rgba(255,255,255,.12)}
+  .iconbtn .badge{position:absolute;top:4px;right:4px;min-width:16px;height:16px;border-radius:9px;background:var(--teal);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--navy)}
+  .iconbtn.active{background:#fff;color:var(--navy)}
+  .me{width:34px;height:34px;border-radius:50%;background:#11a0b8;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
+
+  /* ───── Main grid ───── */
+  .main{display:grid;grid-template-columns:232px 1fr;min-height:0}
+  @media(max-width:1100px){.main{grid-template-columns:200px 1fr}}
+
+  /* ───── Sidebar ───── */
+  .side{background:var(--white);border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .compose{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--teal);color:#fff;font-weight:600;padding:12px 16px;border-radius:11px;font-size:14px;box-shadow:var(--shadow);margin-bottom:10px;transition:filter .15s}
+  .compose:hover{filter:brightness(1.06)}
+  .nav-label{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#9aa6b2;padding:10px 12px 4px;text-transform:uppercase}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:var(--sub);font-size:13.5px;font-weight:500;transition:background .12s,color .12s;width:100%;text-align:left}
+  .nav-item:hover{background:var(--hover)}
+  .nav-item.active{background:var(--teal-lt);color:var(--teal);font-weight:600}
+  .nav-item .ic{width:18px;display:grid;place-items:center;flex-shrink:0}
+  .nav-item .count{margin-left:auto;font-size:11.5px;font-weight:700;color:#9aa6b2}
+  .nav-item.active .count{color:var(--teal)}
+  .nav-item .dotcount{margin-left:auto;background:var(--teal);color:#fff;font-size:10.5px;font-weight:700;border-radius:9px;padding:1px 7px}
+  .divider{height:1px;background:var(--line2);margin:8px 6px}
+
+  /* ───── List column ───── */
+  .listcol{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+  .listhead{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--white);border-bottom:1px solid var(--line);flex-shrink:0}
+  .listhead h2{font-size:15px;font-weight:700;color:var(--navy)}
+  .listhead .sub{font-size:12px;color:var(--sub)}
+  .groupby{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--sub)}
+  .groupby select{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--teal);border:1px solid var(--line);background:var(--white);border-radius:8px;padding:6px 9px;cursor:pointer;outline:none}
+  .list{flex:1;overflow-y:auto}
+  .grouphdr{position:sticky;top:0;background:var(--bg);padding:11px 18px 5px;font-size:11px;font-weight:700;letter-spacing:.6px;color:#9aa6b2;text-transform:uppercase;z-index:1}
+
+  .msg{display:grid;grid-template-columns:14px 168px 1fr auto;align-items:center;gap:12px;padding:13px 18px;background:var(--white);border-bottom:1px solid var(--line2);cursor:pointer;transition:background .1s;position:relative}
+  .msg:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
+  .msg.unread{background:var(--white)}
+  .msg.unread .subj,.msg.unread .party-name{font-weight:700;color:var(--ink)}
+  .msg.read{background:#fcfdfe}
+  .msg.read .party-name,.msg.read .subj{color:#3a4452}
+  .msg.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--teal)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);justify-self:center}
+  .msg.read .dot{background:transparent}
+
+  .party{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .party-top{display:flex;align-items:center;gap:6px}
+  .party-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3a4452}
+  .cat{font-size:9.5px;font-weight:700;letter-spacing:.4px;padding:2px 6px;border-radius:5px;white-space:nowrap;text-transform:uppercase}
+  .cat.tpa{background:var(--purple-lt);color:var(--purple)}
+  .cat.stoploss{background:var(--amber-lt);color:var(--amber)}
+  .cat.pbm{background:var(--teal-lt);color:var(--teal)}
+  .cat.network{background:#e3edff;color:#2456c4}
+  .cat.client{background:var(--green-lt);color:var(--green)}
+  .cat.broker{background:#eceff3;color:#566}
+  .role{font-size:11px;color:#9aa6b2;font-weight:500}
+
+  .body{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .subj{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .preview{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+  .preview .attach-chip{display:inline-flex;align-items:center;gap:4px;background:var(--teal-lt);color:var(--teal);font-weight:600;font-size:11px;padding:1px 7px;border-radius:5px;flex-shrink:0}
+  .preview .snippet{overflow:hidden;text-overflow:ellipsis}
+
+  .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;min-width:96px}
+  .when{font-size:11.5px;color:#9aa6b2;font-weight:500}
+  .flag{font-size:10.5px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  .flag.req{background:var(--amber);color:#fff}
+  .flag.due{background:#eef1f5;color:var(--sub)}
+  .flag.due.soon{background:var(--red);color:#fff}
+  .flag.done{background:var(--green-lt);color:var(--green)}
+  .flag.fileup{background:var(--teal);color:#fff}
+
+  /* ───── Reading pane ───── */
+  .reader{position:fixed;top:0;right:0;width:min(640px,92vw);height:100vh;background:var(--white);box-shadow:-8px 0 40px rgba(16,36,68,.18);transform:translateX(100%);transition:transform .26s cubic-bezier(.4,0,.2,1);z-index:40;display:flex;flex-direction:column}
+  .reader.open{transform:translateX(0)}
+  .reader-head{padding:18px 22px;border-bottom:1px solid var(--line);flex-shrink:0}
+  .reader-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+  .reader-top h2{font-size:18px;font-weight:700;color:var(--navy);flex:1;line-height:1.3}
+  .reader-close{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--sub);flex-shrink:0}
+  .reader-close:hover{background:var(--hover)}
+  .reader-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:7px;background:var(--hover);color:var(--sub);display:inline-flex;align-items:center;gap:5px}
+  .pill.proj{background:var(--navy);color:#fff}
+  .thread{flex:1;overflow-y:auto;padding:8px 0}
+  .turn{padding:16px 22px;border-bottom:1px solid var(--line2)}
+  .turn-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px;flex-shrink:0}
+  .turn-who{flex:1;min-width:0}
+  .turn-who .nm{font-size:13.5px;font-weight:700;color:var(--ink)}
+  .turn-who .rl{font-size:11.5px;color:var(--sub)}
+  .turn-when{font-size:11.5px;color:#9aa6b2;white-space:nowrap}
+  .turn-body{font-size:13.5px;color:#2a3340;line-height:1.6;padding-left:46px}
+  .turn-body p{margin-bottom:9px}
+
+  .att{margin:10px 0 4px 46px;display:flex;flex-direction:column;gap:8px}
+  .att-card{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fcfdfe;max-width:380px}
+  .att-ic{width:38px;height:38px;border-radius:8px;background:var(--teal-lt);color:var(--teal);display:grid;place-items:center;flex-shrink:0;font-weight:700;font-size:11px}
+  .att-info{flex:1;min-width:0}
+  .att-info .fn{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .att-info .fs{font-size:11.5px;color:var(--sub)}
+  .att-tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .att-tag.pub{background:var(--green-lt);color:var(--green)}
+  .att-tag.priv{background:var(--amber-lt);color:var(--amber)}
+
+  .req-banner{margin:4px 22px 12px;background:var(--amber-lt);border:1px solid #ecd9a8;border-radius:12px;padding:14px 16px}
+  .req-banner .rb-top{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .req-banner .rb-top .ttl{font-size:13px;font-weight:700;color:var(--amber)}
+  .req-banner .rb-due{margin-left:auto;font-size:12px;font-weight:700;color:var(--amber)}
+  .req-banner .rb-sub{font-size:12.5px;color:#7a6420;margin-bottom:11px}
+  .req-actions{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{font-size:12.5px;font-weight:600;padding:9px 14px;border-radius:9px;display:inline-flex;align-items:center;gap:7px;transition:filter .12s,background .12s}
+  .btn.primary{background:var(--teal);color:#fff}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:var(--white);color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--hover)}
+
+  /* upload sheet */
+  .upload-box{margin:4px 22px 14px;border:1px dashed var(--teal);border-radius:12px;background:var(--teal-lt);padding:16px;display:none}
+  .upload-box.show{display:block}
+  .upload-box .ub-file{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:12px}
+  .upload-box h4{font-size:13px;color:var(--navy);margin-bottom:11px;display:flex;align-items:center;gap:7px}
+  .choice{display:flex;flex-direction:column;gap:9px;margin-bottom:13px}
+  .choice label{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px 13px;cursor:pointer;transition:border-color .12s,background .12s}
+  .choice label:hover{border-color:var(--teal)}
+  .choice input{margin-top:2px;accent-color:var(--teal);width:16px;height:16px}
+  .choice . co-t{font-size:13px;font-weight:600;color:var(--ink)}
+  .choice .co-d{font-size:12px;color:var(--sub);margin-top:1px}
+
+  /* reply */
+  .reply{flex-shrink:0;border-top:1px solid var(--line);padding:14px 22px;background:#fcfdfe}
+  .reply-row{display:flex;align-items:center;gap:10px}
+  .reply input{flex:1;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:13.5px;font-family:inherit;outline:none;background:#fff}
+  .reply input:focus{border-color:var(--teal)}
+  .reply-tools{display:flex;gap:6px;margin-top:9px}
+  .rtool{font-size:11.5px;color:var(--sub);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:6px}
+  .rtool:hover{background:var(--hover);color:var(--teal)}
+  .rtool.on{background:var(--amber-lt);color:var(--amber);border-color:#ecd9a8}
+
+  .scrim{position:fixed;inset:0;background:rgba(16,36,68,.32);opacity:0;pointer-events:none;transition:opacity .26s;z-index:30}
+  .scrim.show{opacity:1;pointer-events:auto}
+
+  /* legend / help footer */
+  .help{position:fixed;bottom:14px;left:248px;font-size:11.5px;color:var(--sub);background:var(--white);border:1px solid var(--line);border-radius:9px;padding:8px 13px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;z-index:20}
+  .help b{color:var(--navy)}
+  .help .k{display:inline-flex;align-items:center;gap:5px}
+  .help .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  @media(max-width:760px){.help{display:none}}
+
+  svg{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="brand"><span class="logo">SF</span> SelfFund <small>MESSAGES</small></div>
+    <div class="search">
+      <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+      <input id="search" placeholder="Search mail — try from:BCBS, project:Tickle, has:request, due:thisweek">
+    </div>
+    <div class="spacer"></div>
+    <button class="iconbtn active" title="Messages">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      <span class="badge" id="topUnread">3</span>
+    </button>
+    <button class="iconbtn" title="Notifications">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="badge" style="background:#d4900a">5</span>
+    </button>
+    <div class="me">RC</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Sidebar -->
+    <nav class="side">
+      <button class="compose">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Compose
+      </button>
+      <button class="nav-item active" data-filter="all">
+        <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+        All messages <span class="count" id="cAll">0</span>
+      </button>
+      <button class="nav-item" data-filter="unread">
+        <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></span>
+        Unread <span class="dotcount" id="cUnread">0</span>
+      </button>
+      <button class="nav-item" data-filter="request">
+        <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+        Document requests <span class="count" id="cReq">0</span>
+      </button>
+      <button class="nav-item" data-filter="due">
+        <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        Due soon <span class="count" id="cDue">0</span>
+      </button>
+      <div class="divider"></div>
+      <div class="nav-label">Projects</div>
+      <button class="nav-item" data-project="Tickle Co — 2027 Plan"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v12H3z"/><path d="M3 7l3-4h12l3 4"/></svg></span> Tickle Co — 2027</button>
+      <button class="nav-item" data-project="Northwind Mfg — Renewal"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v12H3z"/><path d="M3 7l3-4h12l3 4"/></svg></span> Northwind Mfg</button>
+      <div class="divider"></div>
+      <div class="nav-label">Folders</div>
+      <button class="nav-item" data-filter="sent"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span> Sent</button>
+      <button class="nav-item" data-filter="archived"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4"/><path d="M5 8v12h14V8M10 12h4"/></svg></span> Archived</button>
+    </nav>
+
+    <!-- List + reader -->
+    <section class="listcol">
+      <div class="listhead">
+        <div>
+          <h2 id="viewTitle">All messages</h2>
+          <div class="sub" id="viewSub">Every message is tied to a live RFP — nothing but work</div>
+        </div>
+        <div class="groupby">
+          Group by
+          <select id="groupby">
+            <option value="date">Date</option>
+            <option value="project">Project</option>
+            <option value="vendor">Vendor / Party</option>
+            <option value="client">Client</option>
+          </select>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Reader pane -->
+<div class="scrim" id="scrim"></div>
+<aside class="reader" id="reader">
+  <div class="reader-head">
+    <div class="reader-top">
+      <h2 id="rSubject"></h2>
+      <button class="reader-close" id="rClose"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="reader-meta" id="rMeta"></div>
+  </div>
+  <div id="rReqBanner"></div>
+  <div class="upload-box" id="uploadBox">
+    <h4><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5-5 5 5M12 5v12"/></svg> Upload requested document</h4>
+    <div class="ub-file">
+      <div class="att-ic">XLSX</div>
+      <div class="att-info"><div class="fn">Tickle_Claims_24mo.xlsx</div><div class="fs">1.8 MB · ready to send</div></div>
+    </div>
+    <div class="choice">
+      <label><input type="radio" name="vis" checked><div><div class="co-t">Send privately to requester only</div><div class="co-d">Only the vendor who asked sees this file. Stays out of the shared document room.</div></div></label>
+      <label><input type="radio" name="vis"><div><div class="co-t">Make public to all vendors + client document section</div><div class="co-d">Adds the file to the project's released document room so every invited vendor sees the same set. Keeps the bidding fair.</div></div></label>
+    </div>
+    <div class="req-actions">
+      <button class="btn primary" id="uploadSend">Send file</button>
+      <button class="btn ghost" id="uploadCancel">Cancel</button>
+    </div>
+  </div>
+  <div class="thread" id="rThread"></div>
+  <div class="reply">
+    <div class="reply-row">
+      <input id="replyInput" placeholder="Reply…">
+      <button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/></svg> Send</button>
+    </div>
+    <div class="reply-tools">
+      <button class="rtool" id="tAttach"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.4 11.1-9.2 9.2a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.5-8.4"/></svg> Attach file</button>
+      <button class="rtool" id="tRequest"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> Request a document</button>
+      <button class="rtool" id="tDue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Add due date</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Legend -->
+<div class="help">
+  <span class="k"><span class="sw" style="background:#B8860B"></span> <b>Doc requested</b></span>
+  <span class="k"><span class="sw" style="background:#0D7A8E"></span> File attached</span>
+  <span class="k"><span class="sw" style="background:#C0392B"></span> Due soon / overdue</span>
+  <span class="k"><span class="sw" style="background:#1E8E4A"></span> Fulfilled</span>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────
+   SEED DATA — models the Self Fund RFP message flow.
+   Each message: party, role, category, project, subject, snippet,
+   unread, date/time, attach (preview), request {doc,due,soon,done}.
+   thread[] holds the conversation turns.
+   ───────────────────────────────────────────────────────────── */
+const MESSAGES = [
+  {
+    id:1, party:"Blue Cross Blue Shield", role:"Vendor · TPA + Network", cat:"network", catLabel:"NETWORK",
+    project:"Tickle Co — 2027 Plan", subject:"Network disruption — provider list confirmation",
+    snippet:"Can you confirm the in-network provider list for the Naperville区...", unread:true, date:"Today", time:"9:14a",
+    attach:null, request:{doc:"Updated provider roster", due:"Jun 23", soon:false, done:false},
+    thread:[
+      {who:"Blue Cross Blue Shield", role:"Vendor · Network", color:"#2456c4", when:"Today 9:14a",
+       body:["Before we finalize our stop-loss and network quote, we need to run a disruption analysis.","Could you provide the updated provider roster so we can confirm coverage in the Naperville and Aurora areas? Our standard network looks strong there but we want to verify against the actual employee population."],
+       req:{doc:"Updated provider roster", due:"Jun 23"}}
+    ]
+  },
+  {
+    id:2, party:"Tickle Co (Employer)", role:"Client · CFO office", cat:"client", catLabel:"CLIENT",
+    project:"Tickle Co — 2027 Plan", subject:"Claims history file — 24 months",
+    snippet:"Here is the 24-month claims file you requested. Let me know if...", unread:true, date:"Today", time:"8:02a",
+    attach:{name:"Tickle_Claims_24mo.xlsx", size:"1.8 MB", kind:"XLSX", tag:"private"}, request:null,
+    thread:[
+      {who:"Dana Reyes", role:"Client · Tickle Co CFO office", color:"#1E8E4A", when:"Today 8:02a",
+       body:["Hi — attaching the 24-month claims history you asked for. This is the de-identified extract from our TPA.","Let me know if the format works or if you need it broken out differently."],
+       attach:{name:"Tickle_Claims_24mo.xlsx", size:"1.8 MB", kind:"XLSX", tag:"private"}}
+    ]
+  },
+  {
+    id:3, party:"Cigna", role:"Vendor · Stop-Loss", cat:"stoploss", catLabel:"STOP-LOSS",
+    project:"Tickle Co — 2027 Plan", subject:"Stop-loss clarification — laser schedule",
+    snippet:"Thank you, that answers our question on the two ongoing claimants...", unread:false, date:"Jun 11", time:"4:38p",
+    attach:null, request:{doc:"Large claimant report", due:"Jun 23", soon:false, done:true},
+    thread:[
+      {who:"Cigna", role:"Vendor · Stop-Loss", color:"#B8860B", when:"Jun 11 2:10p",
+       body:["We need the large claimant report to set our laser schedule. Specifically the two ongoing high-cost claimants flagged in the census summary."],
+       req:{doc:"Large claimant report", due:"Jun 23"}},
+      {who:"Broker Bob", role:"Broker · Gatekeeper", color:"#0D7A8E", when:"Jun 11 3:55p",
+       body:["Attached — the large claimant report has been added to the released document room so all stop-loss vendors have the same information.","Identities removed per our process. Let me know if you need the diagnosis groupings expanded."],
+       attach:{name:"LargeClaimant_Report.pdf", size:"640 KB", kind:"PDF", tag:"public"}},
+      {who:"Cigna", role:"Vendor · Stop-Loss", color:"#B8860B", when:"Jun 11 4:38p",
+       body:["Thank you, that answers our question on the two ongoing claimants. We'll have our quote in before the deadline."]}
+    ]
+  },
+  {
+    id:4, party:"Broker → Tickle Co", role:"Broker · to Client", cat:"broker", catLabel:"BROKER",
+    project:"Tickle Co — 2027 Plan", subject:"Census needed by Friday to go live",
+    snippet:"We still need the updated census to broadcast this RFP to vendors...", unread:false, date:"Jun 10", time:"11:20a",
+    attach:null, request:{doc:"Updated employee census", due:"Jun 18", soon:true, done:false},
+    thread:[
+      {who:"Broker Bob", role:"Broker · to Client", color:"#0D7A8E", when:"Jun 10 11:20a",
+       body:["Hi Dana — we're almost ready to take the 2027 plan to market. The one thing still outstanding is the updated employee census.","Once that's in we can go live and start collecting bids. Can you upload it by Friday?"],
+       req:{doc:"Updated employee census", due:"Jun 18"}}
+    ]
+  },
+  {
+    id:5, party:"Public Q&A Board", role:"All vendors · Tickle Co", cat:"pbm", catLabel:"PBM",
+    project:"Tickle Co — 2027 Plan", subject:"Re: Rx rebate structure — pass-through vs spread",
+    snippet:"Posted answer visible to all vendors: the plan currently uses spread...", unread:false, date:"Jun 10", time:"10:05a",
+    attach:{name:"Rx_Utilization_Summary.pdf", size:"410 KB", kind:"PDF", tag:"public"}, request:null,
+    thread:[
+      {who:"Vendor (identity hidden)", role:"PBM · posted to board", color:"#6A3FB5", when:"Jun 10 9:30a",
+       body:["A PBM vendor asked: is the current contract pass-through or spread pricing, and what is the specialty drug mix?"]},
+      {who:"Broker Bob", role:"Broker · public answer", color:"#0D7A8E", when:"Jun 10 10:05a",
+       body:["Posting this to the board so every PBM vendor sees the same answer:","The current contract is spread pricing. GLP-1 utilization is roughly 6% of members and climbing. Full Rx utilization summary attached and added to the released document room."],
+       attach:{name:"Rx_Utilization_Summary.pdf", size:"410 KB", kind:"PDF", tag:"public"}}
+    ]
+  },
+  {
+    id:6, party:"Aetna", role:"Vendor · TPA", cat:"tpa", catLabel:"TPA",
+    project:"Northwind Mfg — Renewal", subject:"TPA admin fee question — run-in/run-out",
+    snippet:"Quick question on the run-in/run-out terms for the transition...", unread:false, date:"Jun 9", time:"2:15p",
+    attach:null, request:null,
+    thread:[
+      {who:"Aetna", role:"Vendor · TPA", color:"#6A3FB5", when:"Jun 9 2:15p",
+       body:["Quick question on the run-in / run-out terms for the transition. Is the incumbent providing 90-day run-out or will the new TPA need to absorb it?"]}
+    ]
+  },
+  {
+    id:7, party:"Northwind Mfg (Employer)", role:"Client · HR Director", cat:"client", catLabel:"CLIENT",
+    project:"Northwind Mfg — Renewal", subject:"Plan documents uploaded",
+    snippet:"Uploaded the current SPD and renewal. Thanks for walking us through...", unread:false, date:"Jun 9", time:"9:40a",
+    attach:{name:"Northwind_SPD_2026.pdf", size:"2.2 MB", kind:"PDF", tag:"private"}, request:null,
+    thread:[
+      {who:"Marcus Webb", role:"Client · HR Director", color:"#1E8E4A", when:"Jun 9 9:40a",
+       body:["Uploaded the current SPD and the renewal letter from our incumbent. Thanks for walking us through what you needed."],
+       attach:{name:"Northwind_SPD_2026.pdf", size:"2.2 MB", kind:"PDF", tag:"private"}}
+    ]
+  }
+];
+
+/* ─── State ─── */
+let filter="all", projectFilter=null, group="date", selectedId=null, search="";
+
+/* ─── Helpers ─── */
+const el=(s)=>document.querySelector(s);
+const initials=(n)=>n.replace(/[^A-Za-z ]/g,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+function flagFor(m){
+  if(m.request){
+    if(m.request.done) return {cls:"done", txt:"✓ Fulfilled"};
+    return {cls:"req", txt:"DOC REQUESTED"};
+  }
+  return null;
+}
+function dueChip(m){
+  if(m.request && !m.request.done && m.request.due){
+    return {cls:m.request.soon?"due soon":"due", txt:"Due "+m.request.due};
+  }
+  return null;
+}
+
+/* ─── Counts ─── */
+function refreshCounts(){
+  el("#cAll").textContent=MESSAGES.length;
+  const u=MESSAGES.filter(m=>m.unread).length;
+  el("#cUnread").textContent=u; el("#topUnread").textContent=u;
+  el("#cReq").textContent=MESSAGES.filter(m=>m.request).length;
+  el("#cDue").textContent=MESSAGES.filter(m=>m.request&&!m.request.done&&m.request.soon).length;
+}
+
+/* ─── Filter + search ─── */
+function visible(){
+  let arr=MESSAGES.slice();
+  if(projectFilter) arr=arr.filter(m=>m.project===projectFilter);
+  if(filter==="unread") arr=arr.filter(m=>m.unread);
+  if(filter==="request") arr=arr.filter(m=>m.request);
+  if(filter==="due") arr=arr.filter(m=>m.request&&!m.request.done&&m.request.soon);
+  if(filter==="sent") arr=arr.filter(m=>m.party.startsWith("Broker →"));
+  if(filter==="archived") arr=[];
+  if(search){
+    const q=search.toLowerCase();
+    arr=arr.filter(m=>(m.party+m.subject+m.snippet+m.project+(m.attach?m.attach.name:"")+(m.request?m.request.doc:"")).toLowerCase().includes(q));
+  }
+  return arr;
+}
+
+/* ─── Grouping ─── */
+function groupKey(m){
+  if(group==="date") return m.date;
+  if(group==="project") return m.project;
+  if(group==="vendor") return m.party.replace(/ \(Employer\)/,"");
+  if(group==="client") return m.project.split(" — ")[0];
+  return "";
+}
+
+/* ─── Render list ─── */
+function renderList(){
+  const list=el("#list"); list.innerHTML="";
+  const arr=visible();
+  if(!arr.length){
+    list.innerHTML='<div style="padding:60px 24px;text-align:center;color:#9aa6b2"><div style="font-size:15px;font-weight:600;color:#5b6573;margin-bottom:6px">Nothing here</div>This view is empty. Every message lives under a live project — try All messages.</div>';
+    return;
+  }
+  const groups={};
+  arr.forEach(m=>{ const k=groupKey(m); (groups[k]=groups[k]||[]).push(m); });
+  Object.keys(groups).forEach(k=>{
+    const gh=document.createElement("div"); gh.className="grouphdr"; gh.textContent=k; list.appendChild(gh);
+    groups[k].forEach(m=>list.appendChild(rowEl(m)));
+  });
+}
+function rowEl(m){
+  const d=document.createElement("div");
+  d.className="msg "+(m.unread?"unread":"read")+(m.id===selectedId?" sel":"");
+  const fl=flagFor(m), du=dueChip(m);
+  let rightHtml="";
+  if(fl) rightHtml+=`<span class="flag ${fl.cls}">${fl.txt}</span>`;
+  if(du) rightHtml+=`<span class="flag ${du.cls}">${du.txt}</span>`;
+  let attachChip = m.attach?`<span class="attach-chip"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m21.4 11.1-9.2 9.2a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.5-8.4"/></svg>${m.attach.kind}</span>`:"";
+  d.innerHTML=`
+    <div class="dot"></div>
+    <div class="party">
+      <div class="party-top">
+        <span class="party-name">${m.party}</span>
+        <span class="cat ${m.cat}">${m.catLabel}</span>
+      </div>
+      <span class="role">${m.role}</span>
+    </div>
+    <div class="body">
+      <div class="subj">${m.subject}</div>
+      <div class="preview">${attachChip}<span class="snippet">${m.snippet}</span></div>
+    </div>
+    <div class="right">
+      <span class="when">${m.time}</span>
+      ${rightHtml}
+    </div>`;
+  d.addEventListener("click",()=>openReader(m));
+  return d;
+}
+
+/* ─── Reader ─── */
+function openReader(m){
+  selectedId=m.id; m.unread=false; refreshCounts(); renderList();
+  el("#rSubject").textContent=m.subject;
+  // meta pills
+  let meta=`<span class="pill proj"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v12H3z"/><path d="M3 7l3-4h12l3 4"/></svg>${m.project}</span>`;
+  meta+=`<span class="pill"><span class="cat ${m.cat}" style="padding:1px 6px">${m.catLabel}</span></span>`;
+  meta+=`<span class="pill">${m.role}</span>`;
+  el("#rMeta").innerHTML=meta;
+
+  // request banner
+  const rb=el("#rReqBanner");
+  if(m.request && !m.request.done){
+    rb.innerHTML=`<div class="req-banner">
+      <div class="rb-top">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8860B" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        <span class="ttl">Document requested: ${m.request.doc}</span>
+        <span class="rb-due">Due ${m.request.due}</span>
+      </div>
+      <div class="rb-sub">This request is tracked as a task in <b>${m.project}</b>. Upload the file to fulfill it — the task closes automatically.</div>
+      <div class="req-actions">
+        <button class="btn primary" id="bUpload"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5-5 5 5M12 5v12"/></svg> Upload this document</button>
+        <button class="btn ghost">View task in project</button>
+      </div>
+    </div>`;
+  } else rb.innerHTML="";
+  el("#uploadBox").classList.remove("show");
+
+  // thread
+  const t=el("#rThread"); t.innerHTML="";
+  m.thread.forEach(turn=>{
+    const div=document.createElement("div"); div.className="turn";
+    let attHtml="";
+    if(turn.attach){
+      attHtml=`<div class="att"><div class="att-card">
+        <div class="att-ic">${turn.attach.kind}</div>
+        <div class="att-info"><div class="fn">${turn.attach.name}</div><div class="fs">${turn.attach.size}</div></div>
+        <span class="att-tag ${turn.attach.tag==='public'?'pub':'priv'}">${turn.attach.tag==='public'?'PUBLIC · in document room':'PRIVATE · requester only'}</span>
+      </div></div>`;
+    }
+    let reqHtml="";
+    if(turn.req){
+      reqHtml=`<div class="att"><div class="att-card" style="background:#FBF0D9;border-color:#ecd9a8">
+        <div class="att-ic" style="background:#fff;color:#B8860B">REQ</div>
+        <div class="att-info"><div class="fn">Requested: ${turn.req.doc}</div><div class="fs">Due ${turn.req.due} · tracked as a task</div></div>
+      </div></div>`;
+    }
+    div.innerHTML=`
+      <div class="turn-head">
+        <div class="avatar" style="background:${turn.color}">${initials(turn.who)}</div>
+        <div class="turn-who"><div class="nm">${turn.who}</div><div class="rl">${turn.role}</div></div>
+        <div class="turn-when">${turn.when}</div>
+      </div>
+      <div class="turn-body">${turn.body.map(p=>`<p>${p}</p>`).join("")}</div>
+      ${reqHtml}${attHtml}`;
+    t.appendChild(div);
+  });
+
+  el("#reader").classList.add("open");
+  el("#scrim").classList.add("show");
+
+  const bu=el("#bUpload");
+  if(bu) bu.addEventListener("click",()=>el("#uploadBox").classList.add("show"));
+}
+function closeReader(){
+  el("#reader").classList.remove("open");
+  el("#scrim").classList.remove("show");
+  selectedId=null; renderList();
+}
+
+/* ─── Wire up ─── */
+document.querySelectorAll(".nav-item[data-filter]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); filter=b.dataset.filter; projectFilter=null;
+    el("#viewTitle").textContent=b.textContent.trim().replace(/\d+$/,"").trim();
+    renderList();
+  });
+});
+document.querySelectorAll(".nav-item[data-project]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); projectFilter=b.dataset.project; filter="all";
+    el("#viewTitle").textContent=projectFilter;
+    el("#viewSub").textContent="All messages for this project";
+    renderList();
+  });
+});
+el("#groupby").addEventListener("change",e=>{group=e.target.value;renderList();});
+el("#search").addEventListener("input",e=>{search=e.target.value;renderList();});
+el("#rClose").addEventListener("click",closeReader);
+el("#scrim").addEventListener("click",closeReader);
+el("#uploadCancel").addEventListener("click",()=>el("#uploadBox").classList.remove("show"));
+el("#uploadSend").addEventListener("click",()=>{
+  const pub=document.querySelectorAll('input[name="vis"]')[1].checked;
+  const m=MESSAGES.find(x=>x.id===selectedId);
+  if(m&&m.request){ m.request.done=true; m.request.soon=false; }
+  el("#uploadBox").classList.remove("show");
+  // append turn
+  if(m){
+    m.thread.push({who:"You (Tickle Co)", role:"Client · upload", color:"#1E8E4A", when:"Just now",
+      body:[pub?"Uploaded and made public — added to the project document room for all vendors.":"Uploaded privately — sent to the requesting vendor only."],
+      attach:{name:"Tickle_Claims_24mo.xlsx", size:"1.8 MB", kind:"XLSX", tag:pub?"public":"private"}});
+    openReader(m);
+  }
+  refreshCounts(); renderList();
+});
+el("#tRequest").addEventListener("click",()=>el("#tRequest").classList.toggle("on"));
+el("#tDue").addEventListener("click",()=>el("#tDue").classList.toggle("on"));
+
+/* ─── Init ─── */
+refreshCounts(); renderList();
+</script>
+</body>
+</html>
